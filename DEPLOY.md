@@ -17,6 +17,9 @@ Bu dal `master`'dan ayrılmıştır; `master`'a dokunulmaz. Farklar:
 2. `python scripts/build_pose_cache.py` (videolar değiştiyse zorunlu: önbellek anahtarı dosya adı, boyut ve ilk 1 MB'a bağlıdır)
 3. `python scripts/landing_assets.py` açılış sayfasındaki örnek değeri (hero) yeniden üretir; `tests` bunu uygulamayla karşılaştırır.
 
+## Sistem paketleri (`packages.txt`)
+Mediapipe'ın Linux kitaplığı (`mediapipe/tasks/c/libmediapipe.so`) `libEGL.so.1` ve `libGLESv2.so.2` ister (wheel'in ELF başlığından okundu): Debian paketleri `libegl1` ve `libgles2`. Bunlar yoksa Cloud'da poz modeli yüklenirken `OSError` verir.
+
 ## Sayılar master ile birebir aynı değildir
 Poz noktaları yayın videolarından (bulanık yüz, 720p, 30 fps) yeniden çıkarıldığı için açılar ön test sayılarından biraz farklıdır
 (denenen: gövde açısı tepe değeri squat 48,6° → 51,2°, stoop 100,3° → 95,0°; dik duruş medyanı −6,3° → −6,9°).
