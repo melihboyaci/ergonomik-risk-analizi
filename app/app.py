@@ -76,6 +76,7 @@ html {zoom: 0.75;}   /* sayfa %75 boyutunda açılır (tarayıcı yakınlaştır
 .st-key-nav [data-testid="stButtonGroup"] > div {width: 100%;}
 .st-key-nav button {flex: 1; min-height: 3.3rem;}
 .st-key-nav button p {font-size: 1.4rem !important; font-weight: 700;}
+.st-key-anabtn button {min-height: 3.3rem;} .st-key-anabtn button p {font-size: 1.25rem !important; font-weight: 700;}
 .st-key-zorbtn button {min-height: 3.3rem;} .st-key-zorbtn button p {font-size: 1.25rem !important; font-weight: 700;}
 .st-key-pos [data-testid="stSliderThumbValue"] {display: none;}
 .lead {font-size: 1.45rem; line-height: 1.35; margin: .2rem 0 .9rem 0; color: #1f2328;}
@@ -352,7 +353,10 @@ with adv:
 
 # ---------------------------------------------------------------- üst bölüm: adım göstergesi
 ss["nav"] = ss.adim if ss.adim in STEPS else None
-top_l, top_r = st.columns([4, 1], vertical_alignment="center")
+top_h, top_l, top_r = st.columns([1.15, 4, 1.15], vertical_alignment="center")
+with top_h:
+    st.button("Ana sayfa", icon="🏠", width="stretch", key="anabtn", on_click=go, args=("giris",),
+              help="Açılış sayfasına dön")
 with top_l:
     st.segmented_control("Adımlar", list(STEPS), key="nav", label_visibility="collapsed", width="stretch",
                          format_func=lambda k: f"{list(STEPS).index(k) + 1}  {STEPS[k]}",

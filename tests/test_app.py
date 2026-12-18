@@ -297,3 +297,14 @@ def test_deploy_upload_is_disabled_and_cache_ships_with_repo():
     assert len(at.get("file_uploader")) == 0
     metas = [json.loads(p.read_text(encoding="utf-8")) for p in (ROOT / "app_cache").glob("*/meta.json")]
     assert len(metas) >= 4 and all(m["video"].startswith("videos/") and ":" not in m["video"] for m in metas)
+
+
+def test_home_button_returns_to_landing_page_from_every_step():
+    for step in ("video", "durus", "risk", "sure", "zor"):
+        at = _run("squat.mp4", step)
+        btn = next(b for b in at.button if b.key == "anabtn")
+        btn.click().run(timeout=120)
+        assert not at.exception
+        assert "Bir telefon videosundan" in _md(at), step              # açılış sayfasının başlığı
+        assert at.session_state["adim"] == "giris"
+
