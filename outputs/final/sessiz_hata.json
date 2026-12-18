@@ -1,0 +1,11 @@
+{
+  "kare": 168,
+  "temiz_aci": 41.96811079419773,
+  "temiz_guven": 0.9983385801315308,
+  "bozuk_aci": 22.19065349609526,
+  "bozuk_guven": 0.9911093711853027,
+  "fark": 19.77745729810247,
+  "sessiz_hata": true,
+  "kalibrasyon_ofseti": -6.117961401142377,
+  "bozulma": "RandomRain torrential, seed 42"
+}

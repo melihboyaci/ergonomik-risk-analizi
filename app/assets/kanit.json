@@ -1,0 +1,14 @@
+{
+  "ortalama_fark_deg": 5.0,
+  "dogrulama_kare": 49,
+  "ayrisma_deg": 51.6,
+  "kosul_sayisi": 6,
+  "kosullar": [
+    "Gaussian blur",
+    "Gaussian gürültü",
+    "Karartma (gamma)",
+    "Sis",
+    "Siyah blok",
+    "Yağmur"
+  ]
+}

@@ -1,0 +1,13 @@
+# Streamlit Community Cloud için (deploy dalı). Tüm sürümler sabit; Python 3.13 (3.12 de çalışır).
+# Yerelde bu sürümlerle Windows + Python 3.13.7'de denendi.
+streamlit==1.68.0
+mediapipe==1.1.1
+opencv-python-headless==5.0.0.93
+# mediapipe bağımlılık olarak GUI'li "opencv-contrib-python" ister; headless ile aynı cv2 klasörüne yazıp çakışıyordu (Cloud'da cv2 import hatası).
+# Boş yer tutucu paket bu isteği karşılar; yalnızca opencv-python-headless kurulur. (Yol, depo kökünden kurulumu varsayar.)
+./vendor/opencv_contrib_stub
+numpy==2.5.4
+pandas==3.0.6
+scipy==1.18.1
+matplotlib==3.11.2
+albumentations==2.0.8

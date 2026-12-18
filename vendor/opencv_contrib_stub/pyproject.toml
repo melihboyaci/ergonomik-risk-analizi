@@ -1,0 +1,13 @@
+# Boş yer tutucu paket. mediapipe, bağımlılık olarak "opencv-contrib-python" (GUI'li cv2) ister; bu paket onu karşılar
+# ve hiçbir dosya kurmaz. Böylece yalnızca opencv-python-headless kurulur ve iki cv2 yapısı çakışmaz (Streamlit Cloud).
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "opencv-contrib-python"
+version = "5.0.0.93"
+description = "Bos yer tutucu (opencv-python-headless kullanilir)"
+
+[tool.setuptools]
+py-modules = []

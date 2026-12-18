@@ -1,0 +1,3 @@
+# Yalnızca yerel test ve ekran görüntüsü için: pip install -r requirements.txt -r requirements-dev.txt
+pytest==9.2.0
+websockets==17.4

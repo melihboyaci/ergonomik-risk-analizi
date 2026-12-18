@@ -1,0 +1,17 @@
+{
+  "video": "videos/stoop.mp4",
+  "fps": 30.0,
+  "width": 720,
+  "height": 1280,
+  "side": "left",
+  "mean_vis_left": 0.9430643337626312,
+  "mean_vis_right": 0.4981026104856495,
+  "facing": "left",
+  "facing_sign": -1,
+  "nose_minus_hip_px": -51.82504177093506,
+  "foot_minus_ankle_px": -83.45734119415283,
+  "foot_check_agrees": true,
+  "frames_total": 1226,
+  "frames_no_pose": 0,
+  "reliable": true
+}

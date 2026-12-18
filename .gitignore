@@ -1,0 +1,18 @@
+# Sanal ortam ve önbellekler
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# Yayın dalı: yüzü bulanık 720p/30fps videolar, poz modeli ve poz önbelleği depoda durur (özgün videolar girmez)
+# Kullanıcı yüklemeleri yok (yükleme bu dalda kapalı)
+app_cache/uploads/
+# Ön test çıktıları diskte kalır, depoya yalnızca özet ve final çıktıları girer
+outputs/*
+!outputs/summary.md
+!outputs/final/
+outputs/final/cache/
+# Uygulamanın "Sonucu kaydet" düğmesinin çalışma anında yazdığı dışa aktarımlar (demoda yeniden oluşur)
+outputs/final/uygulama/
+# Word geçici dosyaları
+~$*
+*.egg-info/

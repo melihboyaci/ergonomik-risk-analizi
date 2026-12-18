@@ -1,0 +1,17 @@
+{
+  "video": "videos/squat_pexels.mp4",
+  "fps": 30.0,
+  "width": 720,
+  "height": 1280,
+  "side": "right",
+  "mean_vis_left": 0.5503812215544961,
+  "mean_vis_right": 0.9683363021695041,
+  "facing": "right",
+  "facing_sign": 1,
+  "nose_minus_hip_px": 146.0390281677246,
+  "foot_minus_ankle_px": 77.8432846069336,
+  "foot_check_agrees": true,
+  "frames_total": 187,
+  "frames_no_pose": 0,
+  "reliable": true
+}

@@ -1,0 +1,19 @@
+{
+  "video": "stoop.mp4",
+  "kare": 484,
+  "t_sn": 16.13,
+  "bel_deg": 101,
+  "bel_puan": 4,
+  "reba": 6,
+  "reba_seviye": 2,
+  "risk": "Orta",
+  "senaryo": "b",
+  "varsayimlar": {
+    "yuk": "5–10 kg",
+    "tutus": "orta",
+    "tekrar": "sık",
+    "dizler": "düz",
+    "kol_sarkiyor_onerisi": true
+  },
+  "kalibrasyon_ofset_deg": -6.41
+}

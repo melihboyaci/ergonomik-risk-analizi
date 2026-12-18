@@ -1,0 +1,11 @@
+# Sunum görünümü: açık tema, büyük yazı, Streamlit menüsü ve Deploy düğmesi gizli.
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
+baseFontSize = 18
+primaryColor = "#2563c9"

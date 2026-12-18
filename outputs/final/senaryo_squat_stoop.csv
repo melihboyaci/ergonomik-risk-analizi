@@ -1,0 +1,13 @@
+﻿video,kare,t_s,bel_deg,ust_kol_deg,dirsek_deg,diz,set,girdiler,kol_sarkiyor_-1,program_onerisi,bel,boyun,bacak,tablo_A,yuk,A,ust_kol,alt_kol,bilek,tablo_B,tutus,B,C,aktivite,REBA,risk,onlem
+squat,573,9.55,50.5,139.9,2.4,çok bükülü,a,"yük yok, tekrar yok",kapalı,yok,3,1,3,5,0,5,4,2,1,5,0,5,6,0,6,Orta,Gerekli
+squat,573,9.55,50.5,139.9,2.4,çok bükülü,a,"yük yok, tekrar yok",açık,yok,3,1,3,5,0,5,3,2,1,4,0,4,5,0,5,Orta,Gerekli
+squat,573,9.55,50.5,139.9,2.4,çok bükülü,b,"yük 5–10 kg, tutuş orta, sık tekrar",kapalı,yok,3,1,3,5,1,6,4,2,1,5,1,6,8,1,9,Yüksek,Yakın zamanda gerekli
+squat,573,9.55,50.5,139.9,2.4,çok bükülü,b,"yük 5–10 kg, tutuş orta, sık tekrar",açık,yok,3,1,3,5,1,6,3,2,1,4,1,5,8,1,9,Yüksek,Yakın zamanda gerekli
+squat,573,9.55,50.5,139.9,2.4,çok bükülü,c,b + boyun öne eğik,kapalı,yok,3,2,3,6,1,7,4,2,1,5,1,6,9,1,10,Yüksek,Yakın zamanda gerekli
+squat,573,9.55,50.5,139.9,2.4,çok bükülü,c,b + boyun öne eğik,açık,yok,3,2,3,6,1,7,3,2,1,4,1,5,9,1,10,Yüksek,Yakın zamanda gerekli
+stoop,204,3.4,105.8,103.6,14.5,düz,a,"yük yok, tekrar yok",kapalı,var,4,1,1,3,0,3,4,2,1,5,0,5,4,0,4,Orta,Gerekli
+stoop,204,3.4,105.8,103.6,14.5,düz,a,"yük yok, tekrar yok",açık,var,4,1,1,3,0,3,3,2,1,4,0,4,3,0,3,Düşük,Gerekebilir
+stoop,204,3.4,105.8,103.6,14.5,düz,b,"yük 5–10 kg, tutuş orta, sık tekrar",kapalı,var,4,1,1,3,1,4,4,2,1,5,1,6,6,1,7,Orta,Gerekli
+stoop,204,3.4,105.8,103.6,14.5,düz,b,"yük 5–10 kg, tutuş orta, sık tekrar",açık,var,4,1,1,3,1,4,3,2,1,4,1,5,5,1,6,Orta,Gerekli
+stoop,204,3.4,105.8,103.6,14.5,düz,c,b + boyun öne eğik,kapalı,var,4,2,1,5,1,6,4,2,1,5,1,6,8,1,9,Yüksek,Yakın zamanda gerekli
+stoop,204,3.4,105.8,103.6,14.5,düz,c,b + boyun öne eğik,açık,var,4,2,1,5,1,6,3,2,1,4,1,5,8,1,9,Yüksek,Yakın zamanda gerekli
