@@ -32,6 +32,7 @@ sys.path.insert(0, str(ROOT / "app"))
 import analysis as an  # noqa: E402
 import landing  # noqa: E402
 import reba as rb  # noqa: E402
+import upload  # noqa: E402
 from common import VIDEO_EXTS, VIDEOS, VIS_THR  # noqa: E402
 from pose_extract import draw_skeleton, landmarks_array  # noqa: E402
 from standard_time import CycleParams, add_cycle_end, band_time_share, detect_cycles, standard_time  # noqa: E402
@@ -107,6 +108,25 @@ html {zoom: 0.75;}   /* sayfa %75 boyutunda açılır (tarayıcı yakınlaştır
 .big .l2 {font-size:1.35rem; font-weight:600; margin-top:.2rem;}
 .say {font-size:1.35rem; margin:.8rem 0;}
 .sub {font-size:1.15rem; font-weight:700; margin:.3rem 0 .4rem 0;}
+.chk {margin:.1rem 0 .6rem 0; padding-left:1.2rem; font-size:1.05rem; color:#3c4148;} .chk li {margin:.1rem 0;}
+/* telefon genişliği: yakınlaştırma yok, sütunlar alt alta, taşma yok */
+@media (max-width: 700px) {
+  html {zoom: 1;}
+  .block-container {padding: 3.4rem .7rem 1.5rem .7rem;}
+  .lead {font-size: 1.15rem;} .say {font-size: 1.1rem !important;}
+  .big .l1 {font-size: 1.7rem;} .big .l2 {font-size: 1.05rem;}
+  .card {min-height: 0;} .card .v {font-size: 2.2rem;}
+  .legend {flex-wrap: wrap; justify-content: flex-start;}
+  .chip {white-space: normal;}
+  .st-key-nav button p {font-size: 1rem !important;}
+  .st-key-nav button {min-height: 2.6rem; flex: 1 1 46% !important;}
+  .st-key-nav [data-testid="stButtonGroup"], .st-key-nav [data-testid="stButtonGroup"] > div {flex-wrap: wrap !important; gap: .35rem; width: 100%;}
+  [data-testid="stHorizontalBlock"] {flex-wrap: wrap !important; gap: .6rem !important;}
+  [data-testid="stColumn"] {min-width: 100% !important; flex: 1 1 100% !important;}
+  [data-testid="stImage"] img, [data-testid="stImage"] {max-width: 100% !important; height: auto;}
+  [data-testid="stDataFrame"], [data-testid="stTable"], [data-testid="stPyplotRootElement"] {max-width: 100%; overflow-x: auto;}
+  .strip {margin-top: 1.8rem;}
+}
 </style>
 """
 
@@ -199,17 +219,23 @@ def strip_html(levels, marker=None, boxes=()):
 
 
 def video_list():
+    """Hazır videolar (videos/) + bu oturumda yüklenen, işlenmiş videolar (geçici klasörde)."""
     vids = []
-    for d in (VIDEOS,):
-        if d.exists():
-            vids += [p for p in d.iterdir() if p.suffix.lower() in VIDEO_EXTS]
+    if VIDEOS.exists():
+        vids += [p for p in VIDEOS.iterdir() if p.suffix.lower() in VIDEO_EXTS]
+    vids += [Path(v["path"]) for v in ss.get("up_files", {}).values() if Path(v["path"]).exists()]
     return sorted(vids, key=lambda p: p.name.lower())
+
+
+def vlabel(p):
+    """Düğmede görünen ad: yüklenen videolarda kullanıcının dosya adı, hazırlarda dosya adı."""
+    return ss.get("up_files", {}).get(p.name, {}).get("label", p.stem)
 
 
 # ---------------------------------------------------------------- önbellekli yükleme ve çizim
 @st.cache_data(show_spinner=False)
 def load_video(path_str, mtime):
-    lm, meta, source = an.load_or_extract(path_str)
+    lm, meta, source = an.load_or_extract(path_str, cache_key=upload.cache_key_for(path_str))   # hazır videolarda None
     return lm, meta, source, an.compute_series(lm, meta)
 
 
@@ -324,6 +350,18 @@ for k in [k for k in ss.keys() if str(k).startswith("w_")]:
     ss[k] = ss[k]
 
 
+@st.cache_resource(show_spinner=False)
+def _sweep_once():
+    upload.sweep_stale()      # önceki oturumlardan kalmış geçici dosyalar (süreç başına bir kez)
+    return True
+
+
+_sweep_once()
+if "tmp" not in ss:
+    ss.tmp = upload.SessionTemp()     # oturum kapanınca (nesne silinince) klasör de silinir
+    ss.up_files, ss.up_seen, ss.up_pending, ss.up_log = {}, set(), None, []
+
+
 def go(step):
     ss.adim = step
 
@@ -349,7 +387,6 @@ adv = st.sidebar.expander("Gelişmiş", expanded=False)
 with adv:
     ss.setdefault("w_blur", True)
     blur = st.checkbox("Yüzleri bulanıklaştır", key="w_blur", help="Sunum ve gizlilik için")
-    # Yayın dalı: video yükleme kapalı (poz çıkarımı bulutta çalışmaz, hazır videolar kullanılır)
 
 # ---------------------------------------------------------------- üst bölüm: adım göstergesi
 ss["nav"] = ss.adim if ss.adim in STEPS else None
@@ -376,11 +413,115 @@ def next_button(step, text):
     st.button(f"İleri: {text}  →", type="primary", on_click=go, args=(step,))
 
 
+def run_upload(name, raw, info, max_seconds):
+    """Yüklenen videoyu hazırlar (dönüştür/küçült/kes), poz çıkarımı yapar, kalitesini denetler ve listeye ekler.
+    Hiçbir durumda istisna dışarı çıkmaz; sonuç ss.up_log'a yazılır."""
+    tmp = ss.tmp.dir
+    key = f"{upload.UP_PREFIX}{upload.content_hash(raw)}" + (f"_{int(max_seconds)}s" if max_seconds else "")
+    label = Path(name).stem[:24] + (" (ilk 30 s)" if max_seconds else "")
+    bar = st.progress(0.0, text="Video hazırlanıyor…")
+    result, path, t0 = {"label": label, "level": "fail", "messages": []}, None, time.time()
+    try:
+        path, done = upload.prepare(raw, tmp, key, info, max_seconds)
+        t1 = time.time()
+
+        def on_frame(i, total):
+            if i % 5 == 0 or i >= total:
+                frac = min(i / total, 1.0)
+                left = (time.time() - t1) / max(frac, 1e-3) * (1 - frac)
+                bar.progress(frac, text=f"Poz çıkarılıyor: {i}/{total} kare · kalan yaklaşık {left:.0f} sn")
+
+        bar.progress(0.0, text="Poz çıkarılıyor…")
+        lm_, meta_, _ = an.load_or_extract(path, on_frame=on_frame, cache_key=key)
+        series_ = an.compute_series(lm_, meta_) if float(lm_["detected"].mean()) >= 0.30 else None
+        dur = upload.probe(path)["duration_s"]
+        q = upload.assess(lm_, meta_, series_, dur)
+        lv = "fail" if q["level"] == "fail" else "warn"
+        msgs = [(lv, m) for m in q["messages"]]
+        if q["level"] != "fail":
+            _, _, win, _ = an.calibration_auto(series_, fps=float(meta_["fps"]))
+            if win is None:
+                msgs.append(("info", "Videoda kişinin dik durduğu sakin bir an bulunamadı; dik duruş referansı alınamadı, açılar "
+                                     "düzeltilmeden gösterilecek. Çekimin başında 1–2 saniye dik durmanız sonucu iyileştirir."))
+        result.update(level=q["level"], messages=msgs, duration=dur, n_frames=len(lm_), secs=time.time() - t0, did=done)
+    except upload.UploadError as e:
+        result["messages"] = [("fail", str(e))]
+    except Exception as e:  # noqa: BLE001 — uygulama çökmesin
+        result["messages"] = [("fail", "Video işlenirken beklenmeyen bir sorun oluştu. Başka bir video ya da H.264 (mp4) biçimi "
+                                       f"deneyin. (Ayrıntı: {type(e).__name__})")]
+    finally:
+        bar.empty()
+        Path(raw).unlink(missing_ok=True)
+    if result["level"] == "fail":
+        if path is not None:
+            Path(path).unlink(missing_ok=True)
+    else:
+        ss.up_files[Path(path).name] = {"path": str(path), "label": label, "level": result["level"], "messages": result["messages"]}
+        pick_video(Path(path).name)
+    ss.up_log = [result]
+
+
+def upload_section():
+    """'Kendi videonu yükle': çekim kontrol listesi + yükleyici + ilerleme + uyarılar (telefondan galeri/kamera da olur)."""
+    with st.container(border=True):
+        st.markdown('<div class="sub">Kendi videonu yükle</div>', unsafe_allow_html=True)
+        st.markdown('<ul class="chk"><li>Telefon <b>sabit</b> (sehpa ya da bir yere dayalı)</li>'
+                    '<li>Kişi <b>tam yandan</b> ve <b>baştan ayağa</b> görünüyor</li>'
+                    '<li>Kadrajda <b>yalnızca bir kişi</b> var</li>'
+                    '<li>Işık yeterli, arka plan sade</li>'
+                    '<li>Süre <b>10–20 saniye</b>, birkaç tekrar ve başta kısa bir dik duruş</li></ul>', unsafe_allow_html=True)
+        uf = st.file_uploader("Video seç ya da çek", type=[e.strip(".") for e in VIDEO_EXTS], key="up_file",
+                              help="Telefonda galeriden seçebilir ya da kamerayla çekebilirsiniz. En çok 200 MB.")
+        pend = ss.up_pending
+        if uf is None:
+            if pend:
+                Path(pend["raw"]).unlink(missing_ok=True)
+            ss.up_pending = None
+        elif uf.file_id not in ss.up_seen:
+            if pend is None or pend["fid"] != uf.file_id:
+                raw = ss.tmp.dir / f"ham_{uf.file_id}{Path(uf.name).suffix.lower()}"
+                raw.write_bytes(uf.getbuffer())
+                try:
+                    pend = ss.up_pending = {"fid": uf.file_id, "raw": str(raw), "name": uf.name, "info": upload.probe(raw)}
+                except upload.UploadError as e:
+                    raw.unlink(missing_ok=True)
+                    ss.up_seen.add(uf.file_id)
+                    ss.up_log = [{"label": uf.name, "level": "fail", "messages": [("fail", str(e))]}]
+                    st.rerun()
+            info = pend["info"]
+            long = bool(np.isfinite(info["duration_s"]) and info["duration_s"] > upload.MAX_SECONDS)
+            max_s = None
+            if long:
+                st.warning(f"Video {info['duration_s']:.0f} saniye; 30 saniyeden uzun videolar yavaş işlenir.")
+                full = st.radio("Ne yapalım?", ["Yalnızca ilk 30 saniyeyi işle (önerilir)", "Tamamını işle (yavaş olabilir)"],
+                                key="w_up_secim")
+                max_s = upload.MAX_SECONDS if full.startswith("Yalnızca") else None
+            if not long or st.button("Analizi başlat", type="primary", key="up_go"):
+                run_upload(pend["name"], pend["raw"], info, max_s)
+                ss.up_seen.add(uf.file_id)
+                ss.up_pending = None
+                st.rerun()
+        for r in ss.up_log[-1:]:
+            if r["level"] == "fail":
+                for _, m in r["messages"]:
+                    st.error(m)
+            else:
+                st.success(f"Hazır: {r['label']} · {r['duration']:.0f} sn · {r['n_frames']} kare · işleme {r['secs']:.0f} sn. "
+                           "Aşağıdan 'İleri' ile devam edin.")
+                for lv, m in r["messages"]:
+                    (st.warning if lv == "warn" else st.info)(m)
+
+
 # ================================================================ 1 · VİDEO SEÇ
 if ss.adim == "video":
-    lead("Analiz edilecek videoyu seçin. <b>Kişi yandan ve tam boy çekilmiş olmalı.</b>")
+    lead("Analiz edilecek videoyu seçin ya da kendi videonuzu yükleyin. <b>Kişi yandan ve tam boy çekilmiş olmalı.</b>")
+    upload_section()
+    vids = video_list()
+    names = [p.name for p in vids]
+    if ss.get("video") not in names:
+        ss.video = None
     if not vids:
-        st.warning("videos/ klasöründe video yok.")
+        st.info("Henüz video yok. Yukarıdan bir video yükleyin.")
         st.stop()
     per_row = 5
     for row in range(0, len(vids), per_row):
@@ -389,7 +530,7 @@ if ss.adim == "video":
             with col:
                 st.image(thumbnail(str(p), p.stat().st_mtime, blur), width="stretch")
                 chosen = ss.video == p.name
-                st.button(("✓ " if chosen else "") + p.stem, key=f"pick_{p.name}", width="stretch",
+                st.button(("✓ " if chosen else "") + vlabel(p), key=f"pick_{p.name}", width="stretch",
                           type="primary" if chosen else "secondary", on_click=pick_video, args=(p.name,))
     if ss.video:
         next_button("durus", "Duruşa bak")
@@ -468,6 +609,8 @@ t_levels = np.array([trunk_level(a) or 0 for a in trunk])
 def cal_notice():
     if not cal_found:
         st.info("Videoda kişinin dik durduğu sakin bir an bulunamadı; açılar düzeltilmeden gösteriliyor.")
+    for lv, text in ss.get("up_files", {}).get(video_path.name, {}).get("messages", []):
+        (st.warning if lv == "warn" else st.info)(text)
 
 
 @st.cache_data(show_spinner=False)

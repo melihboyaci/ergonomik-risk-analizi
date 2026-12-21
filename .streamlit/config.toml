@@ -9,3 +9,7 @@ gatherUsageStats = false
 base = "light"
 baseFontSize = 18
 primaryColor = "#2563c9"
+
+[server]
+# Yüklenen video için üst sınır (MB)
+maxUploadSize = 200

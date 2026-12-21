@@ -80,21 +80,24 @@ def _pretest_result(path):
     return pd.read_csv(lm_p), meta
 
 
-def load_or_extract(path, progress=None):
-    """Döner: (landmark DataFrame, meta, kaynak). kaynak: 'ön test çıktısı' | 'önbellek' | 'yeni çıkarım'."""
-    pre = _pretest_result(path)
-    if pre is not None:
-        return pre[0], pre[1], "ön test çıktısı"
-    key = _cache_key(path)
+def load_or_extract(path, progress=None, on_frame=None, cache_key=None):
+    """Döner: (landmark DataFrame, meta, kaynak). kaynak: 'ön test çıktısı' | 'önbellek' | 'yeni çıkarım'.
+    on_frame: ilerleme geri çağrısı (bkz. detect_video). cache_key: verilirse ön test çıktısına bakılmaz ve önbellek
+    klasörü bu anahtarla adlandırılır (yüklenen videolar için içerik hash'i); verilmezse davranış eskisiyle aynıdır."""
+    if cache_key is None:
+        pre = _pretest_result(path)
+        if pre is not None:
+            return pre[0], pre[1], "ön test çıktısı"
+    key = cache_key or _cache_key(path)
     d = CACHE / key
     if (d / "landmarks.csv").exists() and (d / "meta.json").exists():
         return pd.read_csv(d / "landmarks.csv"), json.loads((d / "meta.json").read_text(encoding="utf-8")), "önbellek"
-    if not ALLOW_EXTRACT:
+    if not ALLOW_EXTRACT and cache_key is None:        # yayın dalı: hazır videolarda çıkarım kapalı; yüklenen videolarda (cache_key) açık
         raise FileNotFoundError(f"{Path(path).name} için poz önbelleği yok ve bu yayında poz çıkarımı kapalı "
                                 f"(scripts/build_pose_cache.py ile yerelde üretilir).")
     if progress:
         progress("Poz çıkarımı yapılıyor (video ilk kez işleniyor)...")
-    df, info = detect_video(path)
+    df, info = detect_video(path, on_frame=on_frame)
     meta = {"video": _rel(path), "fps": info["fps"], "width": info["width"], "height": info["height"], **analyze_pose(df)}
     d.mkdir(parents=True, exist_ok=True)
     df.to_csv(d / "landmarks.csv", index=False, float_format="%.4f")

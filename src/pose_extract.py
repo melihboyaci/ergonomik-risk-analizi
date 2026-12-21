@@ -55,7 +55,8 @@ def _to_row(i, fps, result, w, h):
     return row
 
 
-def detect_video(path, max_side=None, transform=None, snapshot_frac=None, stride=1, max_seconds=None, keep_frames=()):
+def detect_video(path, max_side=None, transform=None, snapshot_frac=None, stride=1, max_seconds=None, keep_frames=(),
+                 on_frame=None):
     """Videoyu kare kare okuyup landmark çıkarır.
       max_side      : verilirse kareler uzun kenarı bu değere küçültülür (hız için)
       transform     : RGB kare -> RGB kare fonksiyonu (bozulma testinde kullanılır)
@@ -63,6 +64,7 @@ def detect_video(path, max_side=None, transform=None, snapshot_frac=None, stride
       stride        : her stride'ıncı kare işlenir (2 = 60 fps video 30 fps gibi işlenir); fps buna göre bölünür
       max_seconds   : verilirse videonun yalnızca ilk bu kadar saniyesi işlenir
       keep_frames   : işlenen kare numaraları kümesi; bu karelerin (bozulmuş) kopyası info["kept"][i]'ye konur
+      on_frame      : isteğe bağlı geri çağrı on_frame(işlenen_kare_sayısı, tahmini_toplam); yalnızca ilerleme göstermek içindir
     Döner: (landmark DataFrame'i, info sözlüğü)."""
     cap = cv2.VideoCapture(str(path))
     if not cap.isOpened():
@@ -92,6 +94,8 @@ def detect_video(path, max_side=None, transform=None, snapshot_frac=None, stride
             img = mp.Image(image_format=mp.ImageFormat.SRGB, data=np.ascontiguousarray(rgb))
             result = lm.detect_for_video(img, int(i * 1000 / fps))  # zaman damgası (ms) artan olmalı
             rows.append(_to_row(i, fps, result, w, h))
+            if on_frame is not None:
+                on_frame(len(rows), max(1, n_src // stride))
             if i == snap_idx:
                 snapshot = rgb.copy()
             if i in keep_frames:
