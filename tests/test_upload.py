@@ -49,10 +49,22 @@ def test_plan_flags(vid):
     assert upload.plan(unreadable)["convert"]
 
 
-def test_prepare_untouched_video_is_copied_bytewise(vid, tmp_path):
-    info = upload.probe(vid["small"])
+def test_prepare_always_reencodes_to_constant_fps(vid, tmp_path):
+    info = upload.probe(vid["small"])          # küçük, H.264: dönüşüme gerek yok ama CFR yine de uygulanır
     out, ops = upload.prepare(vid["small"], tmp_path, "up_x", info)
-    assert ops == [] and out.read_bytes() == vid["small"].read_bytes()
+    assert ops == ["cfr"] and upload.probe(out)["fps"] == pytest.approx(30, abs=0.5)
+
+
+def test_vfr_video_gets_correct_duration_and_frame_count(tmp_path):
+    """Kareleri düzensiz aralıklarla atılmış (VFR) video: sonuç sabit fps olmalı, kare sayısı / fps = gerçek süre."""
+    src = tmp_path / "vfr.mp4"
+    cmd = [upload.ffmpeg_exe(), "-y", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=duration=10:size=320x568:rate=30",
+           "-vf", "select='lt(mod(n,10),3)+gt(mod(n,10),7)'", "-fps_mode", "passthrough", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(src)]
+    subprocess.run(cmd, check=True, timeout=120)
+    out, ops = upload.prepare(src, tmp_path, "up_v", upload.probe(src))
+    o = upload.probe(out)
+    assert "cfr" in ops and o["duration_s"] == pytest.approx(10.0, abs=0.4)
+    assert o["n_frames"] / o["fps"] == pytest.approx(10.0, abs=0.4)
 
 
 def test_prepare_scales_long_side_to_720(vid, tmp_path):

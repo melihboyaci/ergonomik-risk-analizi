@@ -2,8 +2,10 @@
 upload.py - Kullanıcının yüklediği videoyu analize hazırlar. Streamlit'e bağımlı değildir.
 
   * probe          : süre, çözünürlük, fps, codec (OpenCV; açılamazsa ffmpeg çıktısından)
-  * prepare        : gerekirse H.264'e dönüştürür, uzun kenarı küçültür, ilk N saniyeyi keser, fps'i sınırlar.
-                     Yalnızca yüklenen videolara uygulanır; hazır videolar (videos/) bugünkü gibi işlenir.
+  * prepare        : HER yüklemeyi sabit kare hızlı (CFR) H.264'e çevirir; ayrıca uzun kenarı küçültür, ilk N saniyeyi
+                     keser, fps'i sınırlar. Neden: çevrim ve standart süre "kare farkı / fps" ile hesaplanır, telefon
+                     videoları ise değişken kare hızlı (VFR) olabilir. Yalnızca yüklenen videolara uygulanır;
+                     hazır videolar (videos/) bugünkü gibi işlenir.
   * content_hash   : dosya içeriğinin SHA-1 özeti (önbellek anahtarı ve dosya adı)
   * assess         : poz çıkarımı sonrası kalite denetimi (kişi bulundu mu, güven oranı, yön)
   * SessionTemp    : oturuma özel geçici klasör; oturum bitince (ya da süreç kapanırken) silinir
@@ -115,34 +117,31 @@ def cache_key_for(path):
 def plan(info, max_seconds=None):
     """Hangi işlemlerin gerektiğini söyler (arayüzde göstermek ve test için)."""
     long_side = max(info["width"], info["height"])
-    return {"convert": not info["readable"],
+    return {"cfr": True,                                 # her yükleme sabit kare hızına çevrilir (VFR güvencesi)
+            "convert": not info["readable"],
             "scale": (long_side > MAX_SIDE) if info["readable"] else True,   # okunamayan videoda boyut bilinmez: ffmpeg min() ile sınırlar
             "trim": bool(max_seconds) and np.isfinite(info["duration_s"]) and info["duration_s"] > max_seconds + 0.05,
             "fps": info["fps"] > MAX_FPS + 0.5}
 
 
 def prepare(src, dst_dir, name_stem, info, max_seconds=None, force_convert=False):
-    """src'yi analize hazır hâle getirip dst_dir/<name_stem>.mp4 olarak yazar. Hiçbir işlem gerekmiyorsa dosya aynen
-    kopyalanır (yeniden kodlama yok). Döner: (yol, yapılan işlemler listesi)."""
+    """src'yi analize hazır hâle getirip dst_dir/<name_stem>.mp4 olarak yazar. Her zaman yeniden kodlanır: sabit kare
+    hızı (CFR) zaman hesabının doğruluğu için şart. Döner: (yol, yapılan işlemler listesi)."""
     dst_dir = Path(dst_dir)
     todo = plan(info, max_seconds)
     if force_convert:
         todo["convert"] = True
-    if not any(todo.values()):
-        dst = dst_dir / f"{name_stem}{Path(src).suffix.lower() or '.mp4'}"
-        shutil.copyfile(src, dst)
-        return dst, []
     dst = dst_dir / f"{name_stem}.mp4"
     long = MAX_SIDE
     vf = (f"scale=w='if(gt(iw,ih),min({long},trunc(iw/2)*2),-2)':h='if(gt(iw,ih),-2,min({long},trunc(ih/2)*2))'")
     cmd = [ffmpeg_exe(), "-y", "-hide_banner", "-loglevel", "error", "-i", str(src)]
     if todo["trim"]:
         cmd += ["-t", f"{max_seconds:g}"]
-    cmd += ["-an", "-vf", vf]
+    cmd += ["-an", "-vf", vf, "-fps_mode", "cfr"]         # cfr: kare zaman damgalarına göre kopyalar/atar, süre korunur
     if info["fps"] > 0:                                   # sabit kare hızı (telefonlar değişken fps kaydedebilir)
         cmd += ["-r", f"{min(info['fps'], MAX_FPS):g}"]
     elif todo["fps"] or todo["convert"]:
-        cmd += ["-r", f"{MAX_FPS / 2:g}"]
+        cmd += ["-r", "30"]
     cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(dst)]
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
