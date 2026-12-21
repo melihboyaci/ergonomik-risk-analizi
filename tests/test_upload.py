@@ -55,6 +55,13 @@ def test_prepare_always_reencodes_to_constant_fps(vid, tmp_path):
     assert ops == ["cfr"] and upload.probe(out)["fps"] == pytest.approx(30, abs=0.5)
 
 
+def test_high_fps_source_is_capped_to_30(tmp_path):
+    src = _make(tmp_path / "f60.mp4", 4, size="320x568", fps=60)
+    out, ops = upload.prepare(src, tmp_path, "up_f", upload.probe(src))
+    o = upload.probe(out)
+    assert o["fps"] == pytest.approx(30, abs=0.5) and o["duration_s"] == pytest.approx(4.0, abs=0.2)
+
+
 def test_vfr_video_gets_correct_duration_and_frame_count(tmp_path):
     """Kareleri düzensiz aralıklarla atılmış (VFR) video: sonuç sabit fps olmalı, kare sayısı / fps = gerçek süre."""
     src = tmp_path / "vfr.mp4"

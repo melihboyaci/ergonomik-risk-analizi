@@ -11,7 +11,7 @@ upload.py - Kullanıcının yüklediği videoyu analize hazırlar. Streamlit'e b
   * SessionTemp    : oturuma özel geçici klasör; oturum bitince (ya da süreç kapanırken) silinir
 
 ffmpeg yalnızca imageio-ffmpeg paketinden alınır (Windows, Linux ve Streamlit Cloud'da aynı yol).
-Eşikler (30 s, 720 px, 60 fps, kalite oranları) Claude'un seçimidir.
+Eşikler (30 s, 720 px, 30 fps, kalite oranları) Claude'un seçimidir.
 """
 import hashlib
 import re
@@ -30,7 +30,7 @@ from common import VIS_THR
 
 MAX_SECONDS = 30.0        # bundan uzun videoda uyarı + "ilk 30 saniye" seçeneği
 MAX_SIDE = 720            # uzun kenar bundan büyükse küçültülür
-MAX_FPS = 60.0            # bundan yüksek fps (ör. 120/240 yavaş çekim) CFR olarak bu değere indirilir
+MAX_FPS = 30.0            # yüklenen videonun sabit kare hızı en çok bu kadardır (60/120/240 fps kaynaklar 30'a indirilir)
 UP_PREFIX = "up_"         # işlenmiş yüklemelerin dosya adı öneki: up_<hash>_<seçenek>.mp4
 TEMP_ROOT = Path(tempfile.gettempdir()) / "ergo_uploads"
 
