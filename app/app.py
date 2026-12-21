@@ -67,6 +67,7 @@ RAIN_LEGACY = {"drizzle": "Az", "heavy": "Orta", "torrential": "Çok"}
 CSS = """
 <style>
 html {zoom: 0.75;}   /* sayfa %75 boyutunda açılır (tarayıcı yakınlaştırması gerekmesin) */
+[data-testid="stMain"], div:has(> [data-testid="stMain"]) {height: 100% !important;}   /* zoom altında 100vh ekranın %75'i kalıyordu: altta beyaz şerit */
 #MainMenu, [data-testid="stAppDeployButton"], .stAppDeployButton, [data-testid="stToolbarActions"] {display:none !important;}
 .block-container {padding-top: 4.2rem; padding-bottom: 2rem; max-width: 1680px;}
 [data-testid="stSliderTickBarMin"], [data-testid="stSliderTickBarMax"] {display:none;}
