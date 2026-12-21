@@ -11,6 +11,7 @@ standard_time (tekrar ve standart süre). Arayüzde teknik terim kullanılmaz; a
 çubuğundaki kapalı "Gelişmiş" bölümündedir.
 """
 import json
+import shutil
 import sys
 import time
 from datetime import datetime
@@ -418,11 +419,11 @@ def run_upload(name, raw, info, max_seconds):
     """Yüklenen videoyu hazırlar (dönüştür/küçült/kes), poz çıkarımı yapar, kalitesini denetler ve listeye ekler.
     Hiçbir durumda istisna dışarı çıkmaz; sonuç ss.up_log'a yazılır."""
     tmp = ss.tmp.dir
-    key = f"{upload.UP_PREFIX}{upload.content_hash(raw)}" + (f"_{int(max_seconds)}s" if max_seconds else "")
     label = Path(name).stem[:24] + (" (ilk 30 s)" if max_seconds else "")
     bar = st.progress(0.0, text="Video hazırlanıyor…")
     result, path, t0 = {"label": label, "level": "fail", "messages": []}, None, time.time()
     try:
+        key = upload.make_key(upload.content_hash(raw), max_seconds)
         path, done = upload.prepare(raw, tmp, key, info, max_seconds)
         t1 = time.time()
 
@@ -434,6 +435,10 @@ def run_upload(name, raw, info, max_seconds):
 
         bar.progress(0.0, text="Poz çıkarılıyor…")
         lm_, meta_, _ = an.load_or_extract(path, on_frame=on_frame, cache_key=key)
+        n_vid = upload.probe(path)["n_frames"]
+        if n_vid and abs(len(lm_) - n_vid) > 2:       # önbellek bu videoyla uyuşmuyor (ör. eski ayarlarla üretilmiş): yeniden çıkar
+            shutil.rmtree(an.CACHE / key, ignore_errors=True)
+            lm_, meta_, _ = an.load_or_extract(path, on_frame=on_frame, cache_key=key)
         series_ = an.compute_series(lm_, meta_) if float(lm_["detected"].mean()) >= 0.30 else None
         dur = upload.probe(path)["duration_s"]
         q = upload.assess(lm_, meta_, series_, dur)
@@ -451,8 +456,8 @@ def run_upload(name, raw, info, max_seconds):
         result["messages"] = [("fail", "Video işlenirken beklenmeyen bir sorun oluştu. Başka bir video ya da H.264 (mp4) biçimi "
                                        f"deneyin. (Ayrıntı: {type(e).__name__})")]
     finally:
-        bar.empty()
-        Path(raw).unlink(missing_ok=True)
+        bar.empty()            # işlem kullanıcı dokunuşuyla yarıda kesilirse ham dosya KALIR; sonraki çalıştırma yeniden başlar
+    Path(raw).unlink(missing_ok=True)
     if result["level"] == "fail":
         if path is not None:
             Path(path).unlink(missing_ok=True)
@@ -479,7 +484,7 @@ def upload_section():
                 Path(pend["raw"]).unlink(missing_ok=True)
             ss.up_pending = None
         elif uf.file_id not in ss.up_seen:
-            if pend is None or pend["fid"] != uf.file_id:
+            if pend is None or pend["fid"] != uf.file_id or not Path(pend["raw"]).exists():
                 raw = ss.tmp.dir / f"ham_{uf.file_id}{Path(uf.name).suffix.lower()}"
                 raw.write_bytes(uf.getbuffer())
                 try:

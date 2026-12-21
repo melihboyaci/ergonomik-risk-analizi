@@ -107,6 +107,12 @@ def content_hash(path, n=16):
     return h.hexdigest()[:n]
 
 
+def make_key(raw_hash, max_seconds=None):
+    """Önbellek anahtarı: içerik özeti + hazırlama ayarları (fps/boyut sınırı) + kesme. Ayarlar değişince eski önbellek
+    yeni videoyla eşleşmesin diye ayarlar anahtarın içindedir."""
+    return f"{UP_PREFIX}{raw_hash}_f{MAX_FPS:g}s{MAX_SIDE}" + (f"_{int(max_seconds)}s" if max_seconds else "")
+
+
 def cache_key_for(path):
     """İşlenmiş yükleme dosyasının önbellek anahtarı (dosya adının gövdesi); hazır videolar için None."""
     stem = Path(path).stem

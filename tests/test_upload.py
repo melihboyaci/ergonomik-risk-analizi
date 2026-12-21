@@ -98,6 +98,12 @@ def test_content_hash_is_content_based(tmp_path):
     assert upload.content_hash(a) == upload.content_hash(b) != upload.content_hash(c)
 
 
+def test_make_key_includes_prepare_settings_and_roundtrips():
+    k, k30 = upload.make_key("abc"), upload.make_key("abc", 30.0)
+    assert k == f"up_abc_f{upload.MAX_FPS:g}s{upload.MAX_SIDE}" and k30 == k + "_30s"
+    assert upload.cache_key_for(f"x/{k30}.mp4") == k30        # hazırlama ayarı değişirse anahtar da değişir (eski önbellek eşleşmez)
+
+
 def test_cache_key_only_for_uploads():
     assert upload.cache_key_for("C:/x/up_abc_30s.mp4") == "up_abc_30s"
     assert upload.cache_key_for("videos/squat.mp4") is None      # hazır videolar eskisi gibi işlenir
