@@ -6,7 +6,7 @@ Bu dal `master`'dan ayrılmıştır; `master`'a dokunulmaz. Farklar:
 |---|---|---|
 | Videolar | özgün 1080x1920, 60 fps (depoda yok) | `videos/`: yüzü kalıcı bulanık, 720x1280, 30 fps, her biri 3 MB'ın altında |
 | Poz çıkarımı | ilk açılışta yerelde çalışır | `app_cache/` depoyla gelir; önbellek yoksa hata verir (yerelde `ERGO_ALLOW_EXTRACT=1`) |
-| Video yükleme | var | kapalı |
+| Video yükleme | var | var (Video seç adımı); hazır videolarda poz çıkarımı kapalı kalır, yalnızca yüklenen videoda açılır |
 | Model | `models/*.task` depoda yok | `models/pose_landmarker_full.task` depoda (Zor koşullar adımı kullanır) |
 | `requirements.txt` | geniş sürümlü geliştirme listesi | tüm sürümler sabit, `opencv-python-headless`; mediapipe'ın istediği GUI'li `opencv-contrib-python` boş yer tutucu paketle (`vendor/opencv_contrib_stub`) karşılanır, aksi halde iki cv2 çakışıp Cloud'da `import cv2` hata veriyordu. Kurulum depo kökünden yapılmalı |
 

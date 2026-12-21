@@ -290,11 +290,12 @@ def test_hero_values_match_what_the_app_computes():
     assert f"{h['bel_deg']}°" in _md(at2)
 
 
-def test_deploy_upload_is_disabled_and_cache_ships_with_repo():
-    """Yayın dalı: video yükleme yok; poz önbelleği depoyla gelir ve içindeki video yolu göreli."""
+def test_deploy_upload_only_on_video_step_and_cache_ships_with_repo():
+    """Yayın dalı: yükleyici yalnızca "Video seç" adımında; hazır videoların poz önbelleği depoyla gelir ve video yolu göreli."""
     import json
     at = _run("squat.mp4", "video")
-    assert len(at.get("file_uploader")) == 0
+    assert len(at.get("file_uploader")) == 1
+    assert len(_run("squat.mp4", "durus").get("file_uploader")) == 0
     metas = [json.loads(p.read_text(encoding="utf-8")) for p in (ROOT / "app_cache").glob("*/meta.json")]
     assert len(metas) >= 4 and all(m["video"].startswith("videos/") and ":" not in m["video"] for m in metas)
 

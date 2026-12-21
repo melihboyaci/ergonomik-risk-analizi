@@ -11,3 +11,5 @@ pandas==3.0.6
 scipy==1.18.1
 matplotlib==3.11.2
 albumentations==2.0.8
+# Video yükleme: ffmpeg ikilisi bu paketle gelir (Windows/Linux/Cloud aynı yol); packages.txt'deki ffmpeg yedektir.
+imageio-ffmpeg==0.8.2
